@@ -103,6 +103,8 @@ $('#view').onchange = render;
 
 
 import {startQueue} from './queue.js';
+import {loadOutages} from './outages.js';
+import {renderExternal} from './external.js';
 
 let feeds = {};
 function note(feed) {
@@ -151,13 +153,19 @@ async function sources() {
 $('#result button').onclick=()=>{$('#result').hidden=true;};
 startQueue(job=>{
   const {domain,rows,size,ts}=job;
+  renderExternal($('#externalReport'),job.externalResults);
+  $('#dnsReport').replaceChildren(...(job.answers||[]).map(([name,value])=>{
+    const item=document.createElement('span');
+    item.textContent=name+' · '+value;
+    return item;
+  }));
   const s=stats({sites:{[domain]:{rows}}},domain);
   $('#result h2').textContent=domain+' · '+date(ts)+' МСК';
   $('#report').textContent='Успех: '+s.rate+' · Среднее время: '+s.avg+' · Точек с данными: '+s.known.length+'/'+size+'. '+diagnosis(s);
   renderTable($('#result table'),s);
   $('#result').hidden=false;
 });
-const reload=()=>Promise.all([update(),sources()]);
+const reload=()=>Promise.all([update().then(()=>loadOutages(snapshots.at(-1),cities)),sources()]);
 $('#refresh').onclick=reload;
 reload();
 setInterval(reload,300000);

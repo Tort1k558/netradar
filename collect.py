@@ -34,12 +34,12 @@ def summarize(item):
     return [p["city"], p["asn"], p["network"], status, (r.get("timings") or {}).get("total")]
 
 
-def measure(domain):
+def measure(domain, points=POINTS):
     try:
         job = api(body={
             "type": "http", "target": domain,
             "locations": [{"country": "RU", "city": city, "asn": asn, "limit": 1}
-                          for city, asn in POINTS],
+                          for city, asn in points],
             "measurementOptions": {"protocol": "HTTPS", "request": {"method": "HEAD"}},
         })
         for delay in (3, 4, 6, 8, 10):

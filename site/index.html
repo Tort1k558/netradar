@@ -11,6 +11,20 @@
 </div></header>
 <main class="wrap">
 <div class="flex"><h1>Доступность сервисов</h1><button id="refresh">↻ Обновить</button></div>
+<section id="outages" aria-label="Сводка сбоев">
+  <div class="flex top"><h2>Сбои и инциденты</h2><small id="stamp"></small></div>
+  <div class="flex tools">
+    <div id="tabs" role="group" aria-label="Фильтр сводки">
+      <button data-filter="issues" aria-pressed="true">Сигналы</button>
+      <button data-filter="ru" aria-pressed="false">Из России</button>
+      <button data-filter="all" aria-pressed="false">Все</button>
+    </div>
+    <input id="find" type="search" placeholder="Найти сервис" aria-label="Найти сервис">
+  </div>
+  <div id="events">Загружаем сводку…</div>
+  <button id="more" hidden></button>
+  <small id="coverage"></small>
+</section>
 <section id="check">
   <form>
     <div class="flex modes">
@@ -26,6 +40,8 @@
       <button type="submit">Проверить</button>
     </div>
     <small id="hint">HTTPS главной страницы через Globalping. Домен может стать публичным. Последние 5 результатов хранятся в браузере.</small>
+    <label class="dnsChoice"><input type="checkbox" id="dnsOpt"> Сверить DNS через Google, Cloudflare и AliDNS</label>
+    <label class="dnsChoice"><input type="checkbox" id="externalOpt"> Отправить домен также в IsDownAPI, IsThePageDown, WebsiteDownOrNot и I Think It’s Down</label>
   </form>
   <div id="progress" class="bad" role="status"></div>
   <div id="queueTitle" role="status"></div>
@@ -35,6 +51,8 @@
   <div id="result" hidden>
     <div class="flex"><h2></h2><button type="button">Скрыть</button></div>
     <div id="report"></div>
+    <div id="dnsReport"></div>
+    <div id="externalReport"></div>
     <div class="scroll"><table></table></div>
   </div>
 </section>
@@ -56,6 +74,7 @@
   <p>Это данные по стране, а не проверка выбранного сайта. Аномалия OONI сама по себе не подтверждает сбой.</p>
 </section>
 <footer>Россия · Globalping: HTTPS HEAD / · Успех — HTTP 2xx и 3xx. Задержка — полное время запроса.<br>
+Внешние проверки не входят в процент по России. Data by <a href="https://websitedownornot.com/">WebsiteDownOrNot</a> · <a href="https://isthepagedown.com/">IsThePageDown</a><br>
 Сети не обязательно мобильные. Данные: <a href="https://globalping.io/">Globalping</a> · <a href="https://github.com/Tort1k558/netradar">GitHub</a></footer>
 </main>
 <script type="module" src="app.js"></script>

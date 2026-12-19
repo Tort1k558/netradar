@@ -1,4 +1,5 @@
-import {checkSite, publicDomain, QuotaWait} from './check.js';
+import {checkSite, compareDns, publicDomain, QuotaWait} from './check.js';
+import {externalChecks} from './external.js';
 
 const KEY = 'netradar:v1';
 const read = () => JSON.parse(localStorage.getItem(KEY) || '{"jobs":[],"done":[],"until":0}');
@@ -99,6 +100,10 @@ async function processNext() {
     }), limits=>write(s=>{
       s.quota={limit:limits.limit,remaining:limits.remaining,resetAt:Date.now()+limits.reset*1000};
     }));
+    [job.answers,job.externalResults]=await Promise.all([
+      job.dns ? compareDns(job.domain) : null,
+      job.external ? externalChecks(job.domain) : null
+    ]);
   } catch (error) {
     if (error instanceof QuotaWait) {
       await write(s=>{s.until=error.until;s.jobs[0].active=false;});
@@ -131,6 +136,8 @@ export function startQueue(render) {
     const input=$('#domain');
     const domain=publicDomain(input.value);
     const size=Number($('#mode').value);
+    const dns=$('#dnsOpt').checked;
+    const external=$('#externalOpt').checked;
     const message=$('#progress');
     if (!domain) {
       message.textContent='Введите публичный домен без логина, пароля и порта.';
@@ -138,7 +145,7 @@ export function startQueue(render) {
       return;
     }
     write(s=>{
-      if (s.jobs.some(j=>j.domain===domain && j.size===size)) {
+      if (s.jobs.some(j=>j.domain===domain && j.size===size && Boolean(j.dns)===dns && Boolean(j.external)===external)) {
         message.textContent='Такая проверка уже в очереди.';
       } else if (s.jobs.length>=10) {
         message.textContent='Очередь заполнена. Дождитесь одной из 10 проверок.';
@@ -146,7 +153,7 @@ export function startQueue(render) {
         message.textContent='';
         input.value='';
         $('#result').hidden=true;
-        s.jobs.push({domain,size,id:crypto.randomUUID(),active:false});
+        s.jobs.push({domain,size,dns,external,id:crypto.randomUUID(),active:false});
       }
     }).then(tick).catch(()=>{message.textContent='Не удалось сохранить запрос в браузере.';});
   };

@@ -32,6 +32,39 @@ svg,a{color:var(--accent)}
 #feeds a,#second a{text-decoration:none;font-weight:600}
 #feeds a:hover,#second a:hover{text-decoration:underline}
 #result td:first-child{max-width:230px;white-space:normal;overflow-wrap:anywhere}
+#outages .flex{flex-wrap:wrap}
+#outages .tools{margin:16px 0 8px}
+#tabs{display:flex;gap:3px;padding:4px;background:#f1f3fa;border-radius:12px}
+#tabs button{border:0;background:transparent;color:var(--mute);padding:7px 12px}
+#tabs button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 5px #172f5412}
+#find{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;width:min(230px,100%)}
+#events article{display:grid;grid-template-columns:180px minmax(0,1fr) 165px;align-items:start;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);font-size:14px}
+#events article:last-child{border:0}
+#events a{text-decoration:none;font-weight:650;color:inherit}
+#events a:hover{color:var(--accent);text-decoration:underline}
+#events small,#coverage{display:block;margin-top:4px}
+#events summary{cursor:pointer;overflow-wrap:anywhere}
+#events .status{justify-self:end}
+#events .empty{color:var(--mute);padding:16px 0}
+#more{color:var(--accent);margin-bottom:12px}
+#coverage{padding-top:12px;border-top:1px solid var(--line)}
+#check .dnsChoice{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;font-weight:450;margin:9px 0 0}
+#check .dnsChoice input{flex:none;accent-color:var(--accent)}
+#dnsReport:not(:empty){display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#dnsReport span{font-size:13px;background:#f2f5fb;border-radius:8px;padding:7px}
+#externalReport:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px}
+#externalReport>div{background:#f6f8fc;border-radius:10px;padding:12px;font-size:13px}
+#externalReport a{text-decoration:none;font-weight:600}
+#events article div{overflow-wrap:anywhere}
+#tabs button{padding-inline:6px}
+@media(max-width:740px){
+  #events article{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  #events article>div:nth-child(2){grid-row:2;grid-column:1/-1}
+  #events .status{font-size:12px}
+  #find{width:100%}
+  #tabs{width:100%}
+  #tabs button{flex:1;padding:7px}
+}
 #fresh,footer,small,th{font-size:13px;color:var(--mute)}
 #fresh{text-align:right}
 h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px;line-height:1.15}

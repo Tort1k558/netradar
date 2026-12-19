@@ -14,7 +14,7 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     permissions:
       contents: write
     steps:
@@ -24,16 +24,17 @@ jobs:
       - name: Validate scripts and data
         run: |
           for script in site/*.js; do node --check "$script"; done
-          python3 -m py_compile collect.py sources.py
+          python3 -m py_compile collect.py sources.py outages.py
           python3 -c "import json,pathlib; [json.loads(p.read_bytes()) for p in pathlib.Path('site').glob('*.json')]"
       - name: Measure and save
         if: github.event_name != 'push'
         run: |
+          python3 outages.py
           python3 sources.py
           python3 collect.py || echo "::warning::Globalping snapshot unavailable; previous data retained"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/history.json site/sources.json
+          git add site/history.json site/sources.json site/outages.json
           if ! git diff --cached --quiet; then
             git commit -m "Update network measurements"
             git push origin HEAD:main

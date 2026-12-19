@@ -1,5 +1,29 @@
 const API = 'https://api.globalping.io/v1/measurements';
 
+const resolvers = {
+  Google:'https://dns.google/resolve',
+  Cloudflare:'https://cloudflare-dns.com/dns-query',
+  AliDNS:'https://dns.alidns.com/resolve'
+};
+
+export async function compareDns(domain) {
+  return Promise.all(Object.entries(resolvers).map(async ([name,url])=>{
+    try {
+      const response=await fetch(url+'?name='+encodeURIComponent(domain)+'&type=A',{
+        headers:{Accept:'application/dns-json'},credentials:'omit',
+        referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)
+      });
+      if (response.status===429) return [name,'Лимит'];
+      if (!response.ok) throw Error();
+      const result=await response.json();
+      const answers=Array.isArray(result.Answer)?result.Answer:[];
+      const count=answers.filter(r=>r.type===1).length;
+      const status={0:count?'A × '+count:'Нет A',2:'SERVFAIL',3:'NXDOMAIN',5:'REFUSED'};
+      return [name,status[result.Status] || 'Нет данных'];
+    } catch { return [name,'Нет данных']; }
+  }));
+}
+
 class CheckError extends Error {
   name = 'CheckError';
 }
