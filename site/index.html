@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetRadar · Мониторинг сетей</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="wrap flex">
+<strong><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="16" cy="16" r="13"/><path d="M23 16a7 7 0 1 1-7-7m0 7L26 6"/><circle cx="16" cy="16" r="1.5"/></svg>NetRadar</strong>
+<span id="fresh">Загрузка…</span>
+</div></header>
+<main class="wrap">
+<div class="flex"><h1>Доступность сервисов</h1><button id="refresh">↻ Обновить</button></div>
+<p id="error" role="alert"></p>
+<nav aria-label="Сервисы"></nav>
+<section id="summary" hidden></section>
+<section id="details" hidden>
+<div class="flex"><h2 id="heading"></h2><select aria-label="Режим просмотра"><option>По точкам</option><option>История за 7 дней</option></select></div>
+<div class="scroll"><table></table></div>
+</section>
+<footer>Россия · HTTPS HEAD / · Успех — HTTP 2xx и 3xx. Задержка — полное время запроса.<br>
+Сети не обязательно мобильные. Данные: <a href="https://globalping.io/">Globalping</a> · <a href="https://github.com/Tort1k558/netradar">GitHub</a></footer>
+</main>
+<script type="module" src="app.js"></script>
+</html>
