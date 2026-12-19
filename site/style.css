@@ -8,6 +8,15 @@ header{background:white;border-bottom:1px solid var(--line);margin-bottom:36px}
 header .wrap{min-height:74px}
 strong{font-size:22px;letter-spacing:-.9px}
 svg,a{color:var(--accent)}
+#check label{display:block;font-weight:650;font-size:18px;margin-bottom:12px}
+#check input{min-width:0;flex:1;font:inherit;border:1px solid #cbd4e4;border-radius:10px;padding:11px 14px}
+#check input:focus{outline:2px solid var(--accent)}
+#check button[type=submit]{background:var(--accent);color:white;align-self:stretch;padding-inline:clamp(12px,3vw,26px)}
+#check button:disabled{opacity:.6;cursor:wait}
+#check small{display:block;margin-top:8px}
+#progress:not(:empty),#result{margin-top:16px}
+#result h2{overflow-wrap:anywhere;min-width:0}
+#report{margin-top:12px}
 #fresh,footer,small,th{font-size:13px;color:var(--mute)}
 #fresh{text-align:right}
 h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px;line-height:1.15}

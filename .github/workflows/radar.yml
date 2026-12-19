@@ -22,6 +22,7 @@ jobs:
         with:
           ref: main
       - run: node --check site/app.js
+      - run: node --check site/check.js
       - name: Measure and save
         if: github.event_name != 'push'
         run: |

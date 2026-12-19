@@ -7,12 +7,7 @@ from urllib.request import Request, urlopen
 
 API = "https://api.globalping.io/v1/measurements"
 HISTORY = Path("site/history.json")
-POINTS = [
-    ("Moscow", 25513), ("Saint Petersburg", 41733), ("Kostroma", 12389),
-    ("Penza", 41754), ("Rostov-on-Don", 8359), ("Sterlitamak", 24955),
-    ("Tyumen", 8359), ("Novosibirsk", 3216), ("Novosibirsk", 8359),
-    ("Yoshkar-Ola", 12389),
-]
+POINTS = json.loads(Path("site/points.json").read_text(encoding="utf-8-sig"))
 
 
 def api(path="", body=None):

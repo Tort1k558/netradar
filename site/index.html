@@ -11,6 +11,22 @@
 </div></header>
 <main class="wrap">
 <div class="flex"><h1>Доступность сервисов</h1><button id="refresh">↻ Обновить</button></div>
+<section id="check">
+  <form>
+    <label for="domain">Проверить свой сайт</label>
+    <div class="flex">
+      <input id="domain" required maxlength="2048" placeholder="example.com" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="hint">
+      <button type="submit">Проверить</button>
+    </div>
+    <small id="hint">Разовая проверка HTTPS главной страницы. Домен отправляется в Globalping, результаты могут быть публичными.</small>
+  </form>
+  <div id="progress" role="status"></div>
+  <div id="result" hidden>
+    <div class="flex"><h2></h2><button type="button">Скрыть</button></div>
+    <div id="report"></div>
+    <div class="scroll"><table></table></div>
+  </div>
+</section>
 <p id="error" role="alert"></p>
 <nav aria-label="Сервисы"></nav>
 <section id="summary" hidden></section>

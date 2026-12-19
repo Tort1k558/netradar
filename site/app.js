@@ -61,11 +61,16 @@ function render() {
     </div><p>${diagnosis(s)}</p>`;
   const history = $('select').selectedIndex === 1;
   $('#heading').textContent = history ? 'История · МСК' : 'Точки измерений';
+  renderTable($('#details table'),s,history ? series : null);
+}
+
+function renderTable(table,s,series=null) {
+  const history = Boolean(series);
   const headers = history ? ['Дата','Успех','Точки','Время ответа'] : ['Провайдер','Город','HTTPS','Время'];
   const rows = history ? series.reverse().map(h=>[date(h.ts),badge(h.color,h.rate),h.known.length+'/'+h.total,h.avg])
     : s.rows.map(([city,asn,network,code,time])=>[escapeHtml(networks[asn]??network),escapeHtml(cities[city]??city),
       badge(state(code),code==='Unknown'?'Нет данных':code),ms(time)]);
-  $('table').innerHTML = '<thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+  table.innerHTML = '<thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
     rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 
@@ -94,3 +99,41 @@ $('select').onchange = render;
 $('#refresh').onclick = update;
 update();
 setInterval(update, 300000);
+
+import { checkSite, publicDomain } from './check.js';
+
+$('#result button').onclick = () => { $('#result').hidden = true; };
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  const button = $('form button');
+  if (button.disabled) return;
+  const input = $('#domain');
+  const progress = $('#progress');
+  $('#result').hidden = true;
+  progress.className = '';
+  const domain = publicDomain(input.value);
+  if (!domain) {
+    progress.className = 'bad';
+    progress.textContent = 'Введите публичный домен без логина, пароля и порта.';
+    input.focus();
+    return;
+  }
+  input.value = domain;
+  input.disabled = button.disabled = true;
+  progress.textContent = 'Проверяем ' + domain + ' из российских сетей…';
+  try {
+    const {rows,total} = await checkSite(domain);
+    const s = stats({sites:{[domain]:{rows}}},domain);
+    $('#result h2').textContent = domain+' · '+date(Date.now()/1000)+' МСК';
+    $('#report').textContent = 'Успех: '+s.rate+' · Среднее время: '+s.avg+' · Точек с данными: '+s.known.length+'/'+total+'. '+diagnosis(s);
+    renderTable($('#result table'),s);
+    $('#result').hidden = false;
+    progress.textContent = '';
+  } catch (error) {
+    progress.className = 'bad';
+    progress.textContent = error.name === 'TimeoutError' ? 'Проверка не завершилась за 45 секунд.'
+      : error.name === 'CheckError' ? error.message : 'Нет связи с сервисом проверки. Попробуйте позже.';
+  } finally {
+    button.disabled = input.disabled = false;
+  }
+};
