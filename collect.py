@@ -1,0 +1,76 @@
+import json
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+API = "https://api.globalping.io/v1/measurements"
+HISTORY = Path("site/history.json")
+POINTS = [
+    ("Moscow", 25513), ("Saint Petersburg", 41733), ("Kostroma", 12389),
+    ("Penza", 41754), ("Rostov-on-Don", 8359), ("Sterlitamak", 24955),
+    ("Tyumen", 8359), ("Novosibirsk", 3216), ("Novosibirsk", 8359),
+    ("Yoshkar-Ola", 12389),
+]
+
+
+def api(path="", body=None):
+    request = Request(API + path, json.dumps(body).encode() if body else None,
+                      {"Content-Type": "application/json", "User-Agent": "NetRadar/1.0"})
+    with urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def summarize(item):
+    p, r = item["probe"], item["result"]
+    code = r.get("statusCode")
+    if r.get("tls", {}).get("authorized") is False:
+        status = "TLS"
+    elif code:
+        status = code
+    else:
+        message = str(r.get("rawOutput", "")).lower()
+        status = next((name for pattern, name in [
+            ("enotfound|eai_again|getaddrinfo|could not resolve", "DNS"),
+            ("certificate|ssl|tls", "TLS"), ("timeout|timed out", "Timeout"),
+            ("econnrefused|econnreset", "TCP"),
+        ] if re.search(pattern, message)), "Unknown")
+    return [p["city"], p["asn"], p["network"], status, (r.get("timings") or {}).get("total")]
+
+
+def measure(domain):
+    try:
+        job = api(body={
+            "type": "http", "target": domain,
+            "locations": [{"country": "RU", "city": city, "asn": asn, "limit": 1}
+                          for city, asn in POINTS],
+            "measurementOptions": {"protocol": "HTTPS", "request": {"method": "HEAD"}},
+        })
+        for delay in (3, 4, 6, 8, 10):
+            time.sleep(delay)
+            data = api("/" + job["id"])
+            if data["status"] == "finished":
+                rows = [summarize(i) for i in data["results"] if i["probe"]["country"] == "RU"]
+                print(domain, len(rows), "results")
+                return {"id": job["id"], "rows": rows}
+        raise TimeoutError("measurement pending")
+    except (OSError, ValueError, KeyError) as error:
+        print(domain, error)
+        return {"rows": []}
+
+
+if __name__ == "__main__":
+    domains = json.loads(Path("targets.json").read_text(encoding="utf-8-sig"))
+    if not 1 <= len(domains) <= 5 or len(set(domains)) != len(domains):
+        raise SystemExit("Expected 1-5 distinct domains")
+    history = json.loads(HISTORY.read_text(encoding="utf-8-sig")) if HISTORY.exists() else []
+    now = int(time.time())
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results = dict(zip(domains, pool.map(measure, domains)))
+    if not any(d["rows"] for d in results.values()):
+        raise SystemExit("No measurements; preserving last published snapshot")
+    history = [h for h in history if h["ts"] > now - 7 * 86400]
+    history.append({"ts": now, "total": len(POINTS), "sites": results})
+    HISTORY.parent.mkdir(exist_ok=True)
+    HISTORY.write_text(json.dumps(history, separators=(",", ":")), encoding="utf-8")
