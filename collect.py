@@ -25,7 +25,7 @@ def api(path="", body=None):
 def summarize(item):
     p, r = item["probe"], item["result"]
     code = r.get("statusCode")
-    if r.get("tls", {}).get("authorized") is False:
+    if (r.get("tls") or {}).get("authorized") is False:
         status = "TLS"
     elif code:
         status = code
@@ -62,6 +62,11 @@ def measure(domain):
 
 if __name__ == "__main__":
     domains = json.loads(Path("targets.json").read_text(encoding="utf-8-sig"))
+    domain_pattern = r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}"
+    if not isinstance(domains, list) or not all(
+        isinstance(d, str) and re.fullmatch(domain_pattern, d) for d in domains
+    ):
+        raise SystemExit("Use lowercase public hostnames only")
     if not 1 <= len(domains) <= 5 or len(set(domains)) != len(domains):
         raise SystemExit("Expected 1-5 distinct domains")
     history = json.loads(HISTORY.read_text(encoding="utf-8-sig")) if HISTORY.exists() else []
