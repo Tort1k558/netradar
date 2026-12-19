@@ -17,6 +17,21 @@ svg,a{color:var(--accent)}
 #progress:not(:empty),#result{margin-top:16px}
 #result h2{overflow-wrap:anywhere;min-width:0}
 #report{margin-top:12px}
+[hidden]{display:none!important}
+.modes{margin-bottom:14px;flex-wrap:wrap}
+#check .modes label{margin:0}
+#check{border-top:3px solid var(--accent)}
+#queueTitle:not(:empty){font-weight:600;margin-top:18px}
+#jobs .flex{margin-top:8px;padding:12px;border-radius:10px;background:#eff2ff;font-size:14px}
+#jobs span,#completed button{overflow-wrap:anywhere;white-space:normal;min-width:0}
+#completed:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+#completed button{font-size:12px;padding:6px 10px}
+#feeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(192px,100%),1fr));gap:16px;margin-top:16px}
+#feeds div{background:#f6f8fc;border-radius:12px;padding:16px;font-size:13px}
+#feeds small{display:block;margin-top:8px;font-size:12px}
+#feeds a,#second a{text-decoration:none;font-weight:600}
+#feeds a:hover,#second a:hover{text-decoration:underline}
+#result td:first-child{max-width:230px;white-space:normal;overflow-wrap:anywhere}
 #fresh,footer,small,th{font-size:13px;color:var(--mute)}
 #fresh{text-align:right}
 h1{font-size:clamp(23px,4vw,32px);letter-spacing:-1px;line-height:1.15}

@@ -1,5 +1,8 @@
 const $ = selector => document.querySelector(selector);
-const cities = {Moscow:'Москва','Saint Petersburg':'Санкт-Петербург',Kostroma:'Кострома',
+const cities = {Ilanskiy:'Иланский',Kaliningrad:'Калининград',Krasnodar:'Краснодар',Kursk:'Курск',
+  Mytishchi:'Мытищи',Orenburg:'Оренбург',Tomsk:'Томск',Ufa:'Уфа',Irkutsk:'Иркутск',Kazan:'Казань',
+  Khabarovsk:'Хабаровск',Obninsk:'Обнинск',Omsk:'Омск',Taganrog:'Таганрог',Vladivostok:'Владивосток',
+  Yekaterinburg:'Екатеринбург','Yuzhno-Sakhalinsk':'Южно-Сахалинск',Moscow:'Москва','Saint Petersburg':'Санкт-Петербург',Kostroma:'Кострома',
   Penza:'Пенза','Rostov-on-Don':'Ростов-на-Дону',Sterlitamak:'Стерлитамак',
   Tyumen:'Тюмень',Novosibirsk:'Новосибирск','Yoshkar-Ola':'Йошкар-Ола'};
 const networks = {25513:'МГТС',41733:'ЭР-Телеком',41754:'ЭР-Телеком',12389:'Ростелеком',
@@ -59,9 +62,10 @@ function render() {
     <div><small>Точек с данными</small><b>${s.known.length} / ${latest.total}</b></div>
     <div><small>Последние проверки</small><div class="bars">${'<i></i>'.repeat(Math.max(0,32-series.length))}${bars}</div></div>
     </div><p>${diagnosis(s)}</p>`;
-  const history = $('select').selectedIndex === 1;
+  const history = $('#view').selectedIndex === 1;
   $('#heading').textContent = history ? 'История · МСК' : 'Точки измерений';
   renderTable($('#details table'),s,history ? series : null);
+  renderSecondSource();
 }
 
 function renderTable(table,s,series=null) {
@@ -95,45 +99,65 @@ $('nav').onclick = e => {
   const button = e.target.closest('button');
   if (button) { selected = button.firstChild.textContent; render(); }
 };
-$('select').onchange = render;
-$('#refresh').onclick = update;
-update();
-setInterval(update, 300000);
+$('#view').onchange = render;
 
-import { checkSite, publicDomain } from './check.js';
 
-$('#result button').onclick = () => { $('#result').hidden = true; };
-$('form').onsubmit = async event => {
-  event.preventDefault();
-  const button = $('form button');
-  if (button.disabled) return;
-  const input = $('#domain');
-  const progress = $('#progress');
-  $('#result').hidden = true;
-  progress.className = '';
-  const domain = publicDomain(input.value);
-  if (!domain) {
-    progress.className = 'bad';
-    progress.textContent = 'Введите публичный домен без логина, пароля и порта.';
-    input.focus();
-    return;
-  }
-  input.value = domain;
-  input.disabled = button.disabled = true;
-  progress.textContent = 'Проверяем ' + domain + ' из российских сетей…';
+import {startQueue} from './queue.js';
+
+let feeds = {};
+function note(feed) {
+  if (!feed) return 'Нет данных';
+  const stamp=feed.ts ? date(feed.ts)+' МСК' : 'Нет данных';
+  if (feed.error==='limit') return stamp+' · лимит до '+date(feed.next)+' МСК';
+  return stamp+(feed.error ? ' · обновление не удалось' : '');
+}
+
+function renderSecondSource() {
+  const feed=feeds.checkHost;
+  const result=feed?.data?.[selected];
+  $('#second').hidden=!result;
+  if (!result) return;
+  $('#second small').textContent=note(feed);
+  $('#second a').href='https://check-host.net/check-report/'+encodeURIComponent(result.id);
+  renderTable($('#second table'),result);
+}
+
+async function sources() {
   try {
-    const {rows,total} = await checkSite(domain);
-    const s = stats({sites:{[domain]:{rows}}},domain);
-    $('#result h2').textContent = domain+' · '+date(Date.now()/1000)+' МСК';
-    $('#report').textContent = 'Успех: '+s.rate+' · Среднее время: '+s.avg+' · Точек с данными: '+s.known.length+'/'+total+'. '+diagnosis(s);
-    renderTable($('#result table'),s);
-    $('#result').hidden = false;
-    progress.textContent = '';
-  } catch (error) {
-    progress.className = 'bad';
-    progress.textContent = error.name === 'TimeoutError' ? 'Проверка не завершилась за 45 секунд.'
-      : error.name === 'CheckError' ? error.message : 'Нет связи с сервисом проверки. Попробуйте позже.';
-  } finally {
-    button.disabled = input.disabled = false;
-  }
-};
+    const response=await fetch('sources.json',{cache:'no-store'});
+    if (!response.ok) throw Error();
+    feeds=await response.json();
+    const {catalog,atlas,ooni,ioda}=feeds;
+    const count=catalog?.data?.points.length || 0;
+    for (const option of $('#mode').options) {
+      option.disabled=Number(option.value)>10 && Number(option.value)>count;
+    }
+    const number=n=>Number(n).toLocaleString('ru-RU');
+    const cards=[
+      [catalog,'Globalping','https://globalping.io/',d=>[d.cities,'городов в каталоге']],
+      [atlas,'RIPE Atlas','https://atlas.ripe.net/',d=>[d.count,'публичных точек онлайн']],
+      [ooni,'OONI','https://explorer.ooni.org/country/RU',d=>[d.anomalies,'аномалий из '+number(d.total)+' тестов · '+d.day+' UTC']],
+      [ioda,'IODA','https://ioda.inetintel.cc.gatech.edu/country/RU',d=>[d.count,'сигналов по стране за сутки']]
+    ];
+    $('#feeds').innerHTML=cards.map(([feed,label,url,describe])=>{
+      const pair=feed?.data ? describe(feed.data) : null;
+      return '<div><a href="'+url+'">'+label+' ↗</a><b>'+(pair?number(pair[0]):'—')+'</b>'+
+        '<span>'+escapeHtml(pair?.[1]??'Нет данных')+'</span><small>'+escapeHtml(note(feed))+'</small></div>';
+    }).join('');
+    renderSecondSource();
+  } catch { $('#feeds').textContent='Не удалось обновить сведения о сетях.'; }
+}
+
+$('#result button').onclick=()=>{$('#result').hidden=true;};
+startQueue(job=>{
+  const {domain,rows,size,ts}=job;
+  const s=stats({sites:{[domain]:{rows}}},domain);
+  $('#result h2').textContent=domain+' · '+date(ts)+' МСК';
+  $('#report').textContent='Успех: '+s.rate+' · Среднее время: '+s.avg+' · Точек с данными: '+s.known.length+'/'+size+'. '+diagnosis(s);
+  renderTable($('#result table'),s);
+  $('#result').hidden=false;
+});
+const reload=()=>Promise.all([update(),sources()]);
+$('#refresh').onclick=reload;
+reload();
+setInterval(reload,300000);

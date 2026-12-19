@@ -66,6 +66,10 @@ if __name__ == "__main__":
         raise SystemExit("Expected 1-5 distinct domains")
     history = json.loads(HISTORY.read_text(encoding="utf-8-sig")) if HISTORY.exists() else []
     now = int(time.time())
+    with urlopen("https://api.globalping.io/v1/limits", timeout=12) as response:
+        quota = json.load(response)["rateLimit"]["measurements"]["create"]
+    if quota["remaining"] < len(POINTS) * len(domains):
+        raise SystemExit(f"Insufficient quota; reset in {quota['reset']} s")
     with ThreadPoolExecutor(max_workers=3) as pool:
         results = dict(zip(domains, pool.map(measure, domains)))
     if not any(d["rows"] for d in results.values()):

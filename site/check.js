@@ -32,35 +32,57 @@ function status(result) {
   return 'Unknown';
 }
 
+export class QuotaWait extends Error {
+  constructor(seconds) {
+    super('Лимит Globalping');
+    this.until = Date.now()+1000*Math.max(1,Math.ceil(seconds));
+  }
+}
+
 async function request(url, signal, body) {
   const response = await fetch(url, {
-    signal, credentials:'omit', referrerPolicy:'no-referrer',
+    signal, credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store',
     ...(body && {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)})
   });
-  if (response.status === 429) throw new CheckError('Лимит Globalping исчерпан. Попробуйте позже.');
+  if (response.status === 429) {
+    const retry = response.headers.get('Retry-After');
+    const reset = Number(response.headers.get('X-RateLimit-Reset'));
+    const seconds = retry && /^\d+$/.test(retry) ? Number(retry) :
+      (Date.parse(retry)-Date.now())/1000 || (reset>1e9 ? reset-Date.now()/1000 : reset) || 60;
+    throw new QuotaWait(seconds);
+  }
   if (response.status === 400 || response.status === 422)
     throw new CheckError('Globalping отклонил запрос. Проверьте домен.');
   if (!response.ok) throw new CheckError('Сервис проверки временно недоступен.');
   return response.json();
 }
 
-export async function checkSite(domain) {
+export async function checkSite(job,save,saveQuota) {
   const signal = AbortSignal.timeout(45000);
-  const points = await request('./points.json', signal);
-  const job = await request(API, signal, {
-    type:'http', target:domain,
-    locations:points.map(([city,asn]) => ({country:'RU',city,asn,limit:1})),
-    measurementOptions:{protocol:'HTTPS',request:{method:'HEAD'}}
-  });
-  if (!job.id) throw new CheckError('Не удалось запустить проверку.');
+  if (!job.measurement) {
+    const limits = (await request('https://api.globalping.io/v1/limits',signal)).rateLimit.measurements.create;
+    await saveQuota(limits);
+    if (limits.remaining < job.size) throw new QuotaWait(limits.reset || 60);
+    const points = job.size===10 ? await request('./points.json',signal)
+      : (await request('./sources.json',signal)).catalog.data.points.slice(0,job.size);
+    if (points.length !== job.size) throw new CheckError('Недостаточно точек для выбранного режима.');
+    const {id} = await request(API, signal, {
+      type:'http', target:job.domain,
+      locations:points.map(([city,asn]) => ({country:'RU',city,asn,limit:1})),
+      measurementOptions:{protocol:'HTTPS',request:{method:'HEAD'}}
+    });
+    if (!id) throw new CheckError('Не удалось запустить проверку.');
+    job.measurement = id;
+    await save(job);
+  }
   for (const delay of [2000,3000,4000,5000,6000,8000,9000]) {
     await new Promise(resolve => setTimeout(resolve,delay));
-    const data = await request(API+'/'+encodeURIComponent(job.id),signal);
+    const data = await request(API+'/'+encodeURIComponent(job.measurement),signal);
     if (data.status !== 'finished') continue;
     const rows = data.results.filter(item => item.probe.country === 'RU').map(({probe,result}) =>
       [probe.city,probe.asn,probe.network,status(result),result.timings?.total]);
     if (!rows.length) throw new CheckError('Нет результатов из российских сетей.');
-    return {rows,total:points.length};
+    return rows;
   }
   throw new CheckError('Globalping не успел завершить проверку. Повторите позже.');
 }
